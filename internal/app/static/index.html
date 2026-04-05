@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSINT Stividor | by Pulse</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div id="app">
+    <section id="projectsScreen" class="screen active">
+      <div class="language-switcher panel" id="projectsLanguageSwitcher">
+        <span class="language-label">Язык</span>
+        <select id="languageSelectProjects" class="language-select" data-language-select>
+          <option value="ru">Русский</option>
+          <option value="uk">Українська</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <a class="workspace-brand projects-brand brand-link" href="https://hacker-basement.com/" target="_blank" rel="noopener noreferrer"><span class="brand-main">OSINT Stividor</span><span class="brand-sub">| by Pulse</span></a>
+      <header class="hero">
+        <div>
+          <h1>Управление проектами</h1>
+          <p class="subtitle">Создайте новый проект или откройте существующий</p>
+        </div>
+      </header>
+
+      <div class="project-actions panel">
+        <div class="action-group">
+          <h2>Создать проект</h2>
+          <input id="newProjectName" type="text" placeholder="Название проекта" />
+          <button id="pickParentBtn" class="ghost-btn folder-picker-btn" type="button" title="Выбрать папку для нового проекта">Указать папку проекта (необязательно)</button>
+          <button id="createProjectBtn" class="primary-btn" title="Создать новый проект">Создать проект</button>
+        </div>
+        <div class="action-group">
+          <h2>Открыть проект</h2>
+          <div class="field-hint">Выберите папку, в которой уже находится проект OSINT Stividor.</div>
+          <button id="openProjectBtn" class="secondary-btn" title="Открыть существующий проект">Открыть проект</button>
+          <div id="openProjectExtraHint" class="field-hint field-hint-rich"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Недавние проекты</h2>
+          <button id="refreshRecentBtn" class="ghost-btn" title="Обновить список недавних проектов">Обновить</button>
+        </div>
+        <div id="recentProjects" class="recent-list"></div>
+      </div>
+    </section>
+
+    <section id="workspaceScreen" class="screen">
+      <div class="language-switcher panel" id="workspaceLanguageSwitcher">
+        <span class="language-label">Язык</span>
+        <select id="languageSelectWorkspace" class="language-select" data-language-select>
+          <option value="ru">Русский</option>
+          <option value="uk">Українська</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <a class="workspace-brand brand-link" href="https://hacker-basement.com/" target="_blank" rel="noopener noreferrer"><span class="brand-main">OSINT Stividor</span><span class="brand-sub">| by Pulse</span></a>
+      <header class="topbar panel">
+        <div>
+          <h1 id="projectTitle">Проект</h1>
+          <p id="projectPath" class="subtitle mono"></p>
+        </div>
+        <div class="topbar-actions">
+          <button id="openFolderBtn" class="secondary-btn" title="Открыть папку текущего проекта">Открыть папку проекта</button>
+          <button id="backToProjectsBtn" class="ghost-btn" title="Вернуться к списку проектов">Проекты</button>
+        </div>
+      </header>
+
+      <div class="workspace-layout">
+        <div class="workspace-top-row">
+          <button id="toggleTopRowBtn" class="top-collapse-btn" type="button" aria-expanded="true" title="Свернуть верхнюю панель">▴</button>
+          <section class="panel sticky-panel composer">
+            <div class="composer-grid">
+              <textarea id="entryText" placeholder="Вставьте текст, ссылки, заметки по объекту исследования..."></textarea>
+              <div id="dropzone" class="dropzone">
+                <input id="fileInput" type="file" multiple hidden />
+                <div class="dropzone-empty">
+                  <div class="drop-icon">⬆</div>
+                  <p>Перетащите файлы сюда<br>или нажмите для выбора</p>
+                </div>
+                <div id="pendingFiles" class="pending-files"></div>
+              </div>
+            </div>
+            <div class="composer-actions">
+              <button id="saveEntryBtn" class="primary-btn" title="Сохранить запись в журнал">Сохранить</button>
+              <button id="clearEntryBtn" class="secondary-btn" title="Очистить поле ввода и список файлов">Очистить</button>
+              <button id="openTagsBtn" class="ghost-btn tags-main-btn" title="Открыть управление тегами"><span class="btn-inline-icon"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3.75 10.2V5.75A1.75 1.75 0 0 1 5.5 4h4.45c.46 0 .9.18 1.24.51l8.3 8.3a1.75 1.75 0 0 1 0 2.48l-4.2 4.2a1.75 1.75 0 0 1-2.48 0l-8.3-8.3a1.75 1.75 0 0 1-.51-1.24Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8.1" cy="8.1" r="1.45" fill="currentColor"/></svg></span><span>Теги</span></button>
+            </div>
+          </section>
+
+          <aside class="panel sticky-panel status-panel">
+            <div class="panel-header"><h2>События</h2></div>
+            <div id="statusFeed" class="status-feed"></div>
+          </aside>
+        </div>
+
+        <section class="panel table-panel">
+          <div class="panel-header">
+            <div class="board-title-wrap"><h2 id="boardTitle">Журнал проекта</h2><button id="toggleSearchBtn" class="ghost-btn board-search-btn" type="button" title="Открыть поиск">Поиск</button></div>
+            <div class="inline-actions">
+              <button id="showEntriesBtn" class="ghost-btn active-tab" title="Показать основные записи">Основные записи</button>
+              <button id="showProfilesBtn" class="ghost-btn" title="Показать сводку профилей">Сводка профилей</button>
+              <button id="showGraphBtn" class="ghost-btn" title="Показать граф связей">Граф связей</button>
+              <button id="showTaskListBtn" class="ghost-btn" title="Показать список задач">Список задач</button>
+              <button id="showTrashBtn" class="ghost-btn" title="Показать корзину">Корзина</button>
+            </div>
+          </div>
+          <div id="boardSubtitle" class="board-subtitle hidden"></div>
+          <div id="searchPanel" class="search-panel hidden"></div>
+          <div id="tagFilters" class="tag-filters"></div>
+          <div id="profilesBoard" class="profiles-board hidden"></div>
+          <div id="graphBoard" class="graph-board hidden"></div>
+          <div id="tasksBoard" class="tasks-board hidden"></div>
+
+          <div id="entriesTableWrap" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-id">#</th>
+                  <th class="col-date">Дата и время</th>
+                  <th class="col-text">Текст</th>
+                  <th class="col-links">Ссылки</th>
+                  <th class="col-notes">Заметки</th>
+                  <th class="col-actions">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="entriesBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <div id="noteModal" class="modal hidden">
+    <div class="modal-card panel">
+      <div class="panel-header">
+        <h2>Заметка</h2>
+        <button id="closeModalBtn" class="ghost-btn" title="Закрыть окно заметки">✕</button>
+      </div>
+      <textarea id="noteModalText" class="modal-textarea"></textarea>
+      <div class="composer-actions">
+        <button id="saveNoteBtn" class="primary-btn" title="Сохранить заметку">Сохранить заметку</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <div id="relationsModal" class="modal hidden">
+    <div class="modal-card panel relations-modal-card">
+      <div class="panel-header">
+        <h2 id="relationsModalTitle">Связи записи</h2>
+        <button id="closeRelationsModalBtn" class="ghost-btn" title="Закрыть окно связей">✕</button>
+      </div>
+      <div id="relationsFilters" class="tag-filters relation-filters"></div>
+      <div class="relations-table-wrap">
+        <table class="relations-table">
+          <thead>
+            <tr>
+              <th class="relation-col-check"></th>
+              <th class="relation-col-order">#</th>
+              <th class="relation-col-tag">Тег</th>
+              <th class="relation-col-text">Текст</th>
+              <th class="relation-col-file">Файл</th>
+            </tr>
+          </thead>
+          <tbody id="relationsModalBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="profileModal" class="modal hidden">
+    <div class="modal-card panel profile-modal-card">
+      <div class="panel-header">
+        <h2 id="profileModalTitle">Профиль записи</h2>
+        <div class="inline-actions profile-modal-header-actions">
+          <button id="copyProfileBtn" class="ghost-btn profile-copy-header-btn" type="button" title="Скопировать информацию">⧉</button>
+          <button id="closeProfileModalBtn" class="ghost-btn" title="Закрыть окно профиля">✕</button>
+        </div>
+      </div>
+      <div id="profileModalTabs" class="profile-modal-tabs"></div>
+      <div id="profileModalBody" class="profile-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="editModal" class="modal hidden">
+    <div class="modal-card panel">
+      <div class="panel-header">
+        <h2>Изменить запись</h2>
+        <button id="closeEditModalBtn" class="ghost-btn" title="Закрыть окно редактирования">✕</button>
+      </div>
+      <textarea id="editModalText" class="modal-textarea"></textarea>
+      <div class="composer-actions">
+        <button id="saveEditBtn" class="primary-btn" title="Сохранить изменения записи">Сохранить изменения</button>
+      </div>
+    </div>
+  </div>
+
+
+    <div id="imagePreviewModal" class="modal hidden">
+    <div class="modal-card panel image-preview-modal-card image-editor-modal-card">
+      <div class="panel-header">
+        <h2 id="imagePreviewTitle">Просмотр изображения</h2>
+        <button id="closeImagePreviewBtn" class="ghost-btn" title="Закрыть просмотр изображения">✕</button>
+      </div>
+      <div class="image-editor-layout">
+        <div class="image-editor-main">
+          <div id="imageEditorStage" class="image-editor-stage">
+            <canvas id="imageEditorCanvas" class="image-editor-canvas"></canvas>
+            <div id="imageEditorUnsaved" class="image-editor-unsaved hidden">Есть несохранённые изменения</div>
+          </div>
+          <div class="image-editor-toolbar">
+            <div class="image-editor-group">
+              <button id="imageCropBtn" class="ghost-btn" type="button">Обрезать</button>
+              <button id="imageApplyCropBtn" class="ghost-btn hidden" type="button">Применить</button>
+              <button id="imageCancelCropBtn" class="ghost-btn hidden" type="button">Сбросить</button>
+              <button id="imageRotateLeftBtn" class="ghost-btn" type="button">⟲ 90°</button>
+              <button id="imageRotateRightBtn" class="ghost-btn" type="button">⟳ 90°</button>
+              <button id="imageZoomOutBtn" class="ghost-btn" type="button">－</button>
+              <button id="imageZoomInBtn" class="ghost-btn" type="button">＋</button>
+              <button id="imageResetBtn" class="ghost-btn" type="button">Сбросить</button>
+            </div>
+            <div class="image-editor-group">
+              <button id="imageToolPanBtn" class="ghost-btn active-tab" type="button">Pan</button>
+              <button id="imageToolLineBtn" class="ghost-btn" type="button">Линия</button>
+              <button id="imageToolArrowBtn" class="ghost-btn" type="button">Стрелка</button>
+              <button id="imageToolCircleBtn" class="ghost-btn" type="button">Круг</button>
+              <label class="image-editor-inline-field"><span id="imageColorLabel">Цвет</span><input id="imageStrokeColor" type="color" value="#00e6b8"></label>
+              <label class="image-editor-inline-field image-thickness-field"><span id="imageThicknessLabel">Толщина</span><input id="imageStrokeWidth" type="range" min="1" max="12" step="1" value="3"></label>
+              <button id="imageDeleteShapeBtn" class="ghost-btn" type="button">Удалить</button>
+              <button id="imageUndoBtn" class="ghost-btn" type="button">Undo</button>
+            </div>
+            <div class="image-editor-group image-editor-save-group">
+              <button id="imageSaveNewBtn" class="primary-btn" type="button">Сохранить как новое</button>
+              <button id="imageReplaceBtn" class="secondary-btn" type="button">Изменить текущее</button>
+            </div>
+          </div>
+        </div>
+        <aside class="image-editor-meta">
+          <h3 id="imageMetaTitle">Метаданные файла</h3>
+          <div id="imageMetaSummary" class="image-meta-summary"></div>
+          <button id="imageMetaToggleBtn" class="ghost-btn image-meta-toggle" type="button">Подробнее</button>
+          <pre id="imageMetaDetails" class="image-meta-details hidden"></pre>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="videoPlayerModal" class="modal hidden">
+    <div class="modal-card panel video-player-modal-card">
+      <div class="panel-header">
+        <h2 id="videoPlayerTitle">Просмотр видео</h2>
+        <button id="closeVideoPlayerBtn" class="ghost-btn" title="Закрыть просмотр видео">✕</button>
+      </div>
+      <div class="video-player-layout">
+        <div class="video-player-main">
+          <div id="videoStage" class="video-stage">
+            <video id="videoPlayerEl" class="video-player-el" preload="metadata" playsinline></video>
+            <div id="videoUnsupportedOverlay" class="video-unsupported hidden">
+              <div id="videoUnsupportedText">Файл сохранён, но встроенный плеер не поддерживает данный формат или кодек.</div>
+            </div>
+          </div>
+          <div class="video-timeline-wrap">
+            <span class="video-time-spacer" aria-hidden="true"></span>
+            <span id="videoCurrentTime" class="video-time-label video-time-current">00:00:00</span>
+            <span id="videoDuration" class="video-time-label video-time-duration">00:00:00</span>
+            <input id="videoTimeline" type="range" min="0" max="1000" step="1" value="0" />
+          </div>
+          <div class="video-player-toolbar video-player-toolbar-main">
+            <div class="video-player-centerline">
+              <div class="video-player-side video-player-side-left">
+                <button id="videoFrameBackBtn" class="ghost-btn" type="button">-1f</button>
+                <button id="videoFrameForwardBtn" class="ghost-btn" type="button">+1f</button>
+              </div>
+              <button id="videoPlayPauseBtn" class="primary-btn video-play-btn" type="button"><span id="videoPlayPauseIcon">▶</span></button>
+              <div class="video-player-side video-player-side-right">
+                <button id="videoSlowQuarterBtn" class="ghost-btn" type="button">0.25x</button>
+                <button id="videoSlowHalfBtn" class="ghost-btn" type="button">0.5x</button>
+                <button id="videoNormalBtn" class="ghost-btn" type="button">1x</button>
+                <button id="videoFast2Btn" class="ghost-btn" type="button">2x</button>
+                <button id="videoFast4Btn" class="ghost-btn" type="button">4x</button>
+              </div>
+            </div>
+          </div>
+          <div class="video-player-toolbar">
+            <div class="video-player-group video-player-group-stack">
+              <div class="video-player-group">
+                <button id="videoRotateLeftBtn" class="ghost-btn" type="button" title="Повернуть влево">⟲</button>
+                <button id="videoRotateRightBtn" class="ghost-btn" type="button" title="Повернуть вправо">⟳</button>
+              </div>
+              <div class="video-player-group">
+                <button id="videoZoomOutBtn" class="ghost-btn" type="button">－</button>
+                <button id="videoZoomInBtn" class="ghost-btn" type="button">＋</button>
+                <button id="videoZoomResetBtn" class="ghost-btn" type="button">Сброс</button>
+              </div>
+            </div>
+            <div class="video-player-group">
+              <button id="videoMuteBtn" class="ghost-btn" type="button">🔊</button>
+              <input id="videoVolumeRange" type="range" min="0" max="100" step="1" value="100" class="video-volume-range" />
+              <button id="videoSaveFrameBtn" class="secondary-btn" type="button">Сохранить кадр</button>
+            </div>
+          </div>
+        </div>
+        <aside class="video-player-meta">
+          <h3 id="videoMetaTitle">Метаданные файла</h3>
+          <div id="videoMetaSummary" class="image-meta-summary"></div>
+          <button id="videoMetaToggleBtn" class="ghost-btn image-meta-toggle" type="button">Подробнее</button>
+          <pre id="videoMetaDetails" class="image-meta-details hidden"></pre>
+          <div class="video-shot-log panel">
+            <div class="video-shot-log-title" id="videoShotLogTitle">Снимки кадров</div>
+            <div id="videoShotLogList" class="video-shot-log-list"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+<div id="metadataModal" class="modal hidden">
+    <div class="modal-card panel metadata-modal-card">
+      <div class="panel-header">
+        <h2 id="metadataModalTitle">Метаданные файла</h2>
+        <button id="closeMetadataModalBtn" class="ghost-btn" title="Закрыть окно метаданных">✕</button>
+      </div>
+      <pre id="metadataModalBody" class="metadata-modal-body"></pre>
+    </div>
+  </div>
+
+  <div id="tagsModal" class="modal hidden">
+    <div class="modal-card panel tags-modal-card">
+      <div class="panel-header">
+        <h2>Теги</h2>
+        <button id="closeTagsModalBtn" class="ghost-btn" title="Закрыть окно тегов">✕</button>
+      </div>
+      <div class="tag-tabs">
+        <button id="tagsTabListBtn" class="ghost-btn active-tab" type="button">Теги</button>
+        <button id="tagsTabCreateBtn" class="ghost-btn" type="button">Создать тег</button>
+      </div>
+      <div id="tagsListTab" class="tag-tab-panel"></div>
+      <div id="tagsCreateTab" class="tag-tab-panel hidden">
+        <div class="tag-form-stack">
+          <input id="tagNameInput" type="text" placeholder="Название тега" />
+          <input id="tagDescriptionInput" type="text" placeholder="Описание (необязательно)" />
+          <div class="tag-form-block">
+            <div class="tag-form-label">Цвет тега (необязательно)</div>
+            <div id="tagColorOptions" class="tag-color-options"></div>
+          </div>
+          <div class="tag-form-block">
+            <div class="tag-form-label">Иконка тега (необязательно)</div>
+            <div id="tagIconOptions" class="tag-icon-options"></div>
+          </div>
+          <div class="composer-actions">
+            <button id="saveTagBtn" class="primary-btn" type="button">Сохранить тег</button>
+            <button id="cancelTagEditBtn" class="ghost-btn hidden" type="button">Отменить редактирование</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="entryTagsModal" class="modal hidden">
+    <div class="modal-card panel entry-tags-modal-card">
+      <div class="panel-header">
+        <h2>Теги записи</h2>
+        <button id="closeEntryTagsModalBtn" class="ghost-btn" title="Закрыть окно тегов записи">✕</button>
+      </div>
+      <div id="entryTagsList" class="entry-tags-list"></div>
+      <div class="composer-actions">
+        <button id="saveEntryTagsBtn" class="primary-btn" type="button">Сохранить теги</button>
+        <button id="openCreateTagFromEntryBtn" class="ghost-btn" type="button">Создать новый</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="tasksModal" class="modal hidden">
+    <div class="modal-card panel tasks-modal-card">
+      <div class="panel-header">
+        <h2 id="tasksModalTitle">Задачи</h2>
+        <button id="closeTasksModalBtn" class="ghost-btn" title="Закрыть окно задач">✕</button>
+      </div>
+      <div class="task-toolbar">
+        <button id="addTaskBtn" class="primary-btn" type="button">Добавить</button>
+        <button id="toggleAllTasksBtn" class="ghost-btn" type="button">Отметить все</button>
+        <button id="deleteAllTasksBtn" class="danger-btn" type="button">Удалить все</button>
+      </div>
+      <div class="tasks-modal-table-wrap">
+        <table class="task-table">
+          <thead>
+            <tr>
+              <th class="task-col-order">#</th>
+              <th class="task-col-check"></th>
+              <th class="task-col-text">Текст</th>
+              <th class="task-col-actions">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="tasksModalBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+
+<div id="promptModal" class="modal hidden">
+    <div class="modal-card panel prompt-modal-card">
+      <div class="panel-header">
+        <h2 id="promptModalTitle">Введите название:</h2>
+      </div>
+      <input id="promptModalInput" class="modal-input" type="text">
+      <div class="composer-actions">
+        <button id="promptModalCancelBtn" class="ghost-btn" type="button">Отмена</button>
+        <button id="promptModalOkBtn" class="primary-btn" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+<div id="confirmModal" class="modal hidden">
+    <div class="modal-card panel confirm-modal-card">
+      <div class="panel-header">
+        <h2 id="confirmModalTitle">Подтвердите действие</h2>
+      </div>
+      <div id="confirmModalText" class="confirm-modal-text"></div>
+      <div class="confirm-modal-actions">
+        <button id="confirmModalCancelBtn" class="ghost-btn" type="button">Отмена</button>
+        <button id="confirmModalOkBtn" class="primary-btn" type="button">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
